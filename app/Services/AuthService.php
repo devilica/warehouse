@@ -5,9 +5,12 @@ namespace App\Services;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class AuthService
 {
+    public function __construct(private DemoAuthToken $tokens) {}
+
     public function login(string $email, string $password, string $deviceName = 'api'): array
     {
         $user = User::where('email', $email)->first();
@@ -18,14 +21,19 @@ class AuthService
             ]);
         }
 
-        $token = $user->createToken($deviceName)->plainTextToken;
-
-        return ['user' => $user->load(['roles', 'permissions', 'employee']), 'token' => $token];
+        return [
+            'user' => $user->load(['roles', 'permissions', 'employee']),
+            'token' => $this->tokens->issue($user),
+        ];
     }
 
     public function logout(User $user): void
     {
-        $user->currentAccessToken()?->delete();
+        $token = $user->currentAccessToken();
+
+        if ($token instanceof PersonalAccessToken) {
+            $token->delete();
+        }
     }
 
     public function updateProfile(User $user, array $data): User
