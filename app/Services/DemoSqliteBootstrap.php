@@ -2,13 +2,14 @@
 
 namespace App\Services;
 
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 class DemoSqliteBootstrap
 {
     public const VERCEL_DATABASE = '/tmp/wms.sqlite';
+
+    public const SOURCE_DATABASE = 'demo.sqlite';
 
     public function ensure(): void
     {
@@ -27,7 +28,8 @@ class DemoSqliteBootstrap
 
         try {
             flock($lock, LOCK_EX);
-            $this->migrateAndSeedIfNeeded();
+            $this->copyPreparedDatabaseIfNeeded();
+            $this->assertReady();
         } finally {
             flock($lock, LOCK_UN);
             fclose($lock);
@@ -39,7 +41,9 @@ class DemoSqliteBootstrap
         $host = (string) ($_SERVER['HTTP_HOST'] ?? '');
 
         return (bool) (
-            getenv('VERCEL')
+            getenv('WMS_VERCEL')
+            || isset($_SERVER['WMS_VERCEL'])
+            || getenv('VERCEL')
             || getenv('VERCEL_ENV')
             || getenv('VERCEL_URL')
             || isset($_SERVER['VERCEL'])
@@ -68,29 +72,35 @@ class DemoSqliteBootstrap
         DB::reconnect('sqlite');
     }
 
-    private function migrateAndSeedIfNeeded(): void
+    private function copyPreparedDatabaseIfNeeded(): void
     {
-        if (! is_file(self::VERCEL_DATABASE)) {
-            touch(self::VERCEL_DATABASE);
+        if (is_file(self::VERCEL_DATABASE) && filesize(self::VERCEL_DATABASE) > 0) {
+            return;
         }
 
+        $source = database_path(self::SOURCE_DATABASE);
+
+        if (! is_file($source)) {
+            throw new \RuntimeException('Prepared demo database database/demo.sqlite is missing.');
+        }
+
+        if (! copy($source, self::VERCEL_DATABASE)) {
+            throw new \RuntimeException('Unable to copy the demo SQLite database to /tmp/wms.sqlite.');
+        }
+
+        DB::purge('sqlite');
+        DB::reconnect('sqlite');
+    }
+
+    private function assertReady(): void
+    {
         $ready = Schema::hasTable('users')
             && Schema::hasTable('purchase_orders')
             && DB::table('users')->exists()
             && DB::table('purchase_orders')->exists();
 
-        if ($ready) {
-            return;
-        }
-
-        $migrate = Artisan::call('migrate', ['--force' => true]);
-        if ($migrate !== 0) {
-            throw new \RuntimeException('Demo SQLite migrate failed: '.Artisan::output());
-        }
-
-        $seed = Artisan::call('db:seed', ['--force' => true]);
-        if ($seed !== 0) {
-            throw new \RuntimeException('Demo SQLite seed failed: '.Artisan::output());
+        if (! $ready) {
+            throw new \RuntimeException('The copied demo SQLite database is missing users or purchase orders.');
         }
     }
 }

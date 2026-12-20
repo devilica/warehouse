@@ -172,7 +172,7 @@ The main screens were also exercised in the browser after the seed and the butto
 
 ## Deployment (Vercel)
 
-[vercel.json](vercel.json) serves the committed [public/build](public/build) files. The PHP function reads that same `manifest.json`, so the page asks for the CSS and JS files that were deployed with it. Run `npm run build` and include `public/build` before a deploy. The hosted demo uses SQLite at `/tmp/wms.sqlite`, created on boot and seeded from [database/demo.sql](database/demo.sql). Demo dates are shifted forward so the current month still has dashboard activity. Local development keeps using `database/database.sqlite`.
+[vercel.json](vercel.json) serves the committed [public/build](public/build) files. The PHP function reads that same `manifest.json`, so the page asks for the CSS and JS files that were deployed with it. Run `npm run build` and include `public/build` before a deploy. The hosted demo copies [database/demo.sqlite](database/demo.sqlite) to `/tmp/wms.sqlite` on boot. Demo dates are shifted forward so the current month still has dashboard activity. Local development keeps using `database/database.sqlite`.
 
 ## License
 
