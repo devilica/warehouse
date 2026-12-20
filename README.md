@@ -172,7 +172,7 @@ The main screens were also exercised in the browser after the seed and the butto
 
 ## Deployment (Vercel)
 
-[vercel.json](vercel.json) is set up for a serverless frontend build. The local demo runs on the SQLite file in this repository. A hosted deploy would need its own writable database, because a serverless filesystem does not keep `database/database.sqlite` between requests.
+[vercel.json](vercel.json) builds the frontend on deploy and serves `public/build` as static files. The PHP function reads the same `public/build/manifest.json`, so the page asks for the CSS and JS files that deploy actually published. The local demo runs on the SQLite file in this repository. A hosted deploy would need its own writable database, because a serverless filesystem does not keep `database/database.sqlite` between requests.
 
 ## License
 
