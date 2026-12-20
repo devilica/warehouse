@@ -2,41 +2,94 @@
 
 namespace Database\Seeders;
 
-use App\Models\Department;
-use App\Models\Product;
-use App\Models\ProductCategory;
-use App\Models\Supplier;
-use App\Models\User;
-use App\Models\Warehouse;
+use App\Services\DashboardService;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\DB;
+use Spatie\Permission\PermissionRegistrar;
 
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->call(RolesAndPermissionsSeeder::class);
+        $path = database_path('demo.sql');
 
-        $admin = User::factory()->create([
-            'name' => 'WMS Admin',
-            'email' => 'admin@wms.test',
-            'password' => Hash::make('password'),
-            'locale' => 'en',
-        ]);
-        $admin->assignRole('super-admin');
+        if (! is_file($path)) {
+            throw new RuntimeException('Demo data file database/demo.sql is missing.');
+        }
 
-        User::factory()->create([
-            'name' => 'Warehouse Manager',
-            'email' => 'manager@wms.test',
-            'password' => Hash::make('password'),
-        ])->assignRole('warehouse-manager');
+        DB::statement('PRAGMA foreign_keys = OFF');
 
-        Department::create(['name' => 'Operations', 'description' => 'Warehouse operations']);
-        Supplier::factory(3)->create();
-        Warehouse::factory(2)->create();
-        $category = ProductCategory::create(['name' => 'General', 'slug' => 'general']);
-        Product::factory(10)->create(['category_id' => $category->id]);
+        foreach ($this->statements(file_get_contents($path)) as $statement) {
+            if (str_starts_with($statement, 'PRAGMA ')) {
+                continue;
+            }
 
-        $this->call(DemoDataSeeder::class);
+            DB::unprepared($statement);
+        }
+
+        DB::statement('PRAGMA foreign_keys = ON');
+
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        app(DashboardService::class)->clearCache();
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function statements(string $sql): array
+    {
+        $statements = [];
+        $buffer = '';
+        $inString = false;
+        $length = strlen($sql);
+
+        for ($i = 0; $i < $length; $i++) {
+            $char = $sql[$i];
+
+            if (! $inString && $char === '-' && ($sql[$i + 1] ?? '') === '-') {
+                while ($i < $length && $sql[$i] !== "\n") {
+                    $i++;
+                }
+
+                continue;
+            }
+
+            if ($char === "'") {
+                $buffer .= $char;
+
+                if ($inString && ($sql[$i + 1] ?? '') === "'") {
+                    $buffer .= "'";
+                    $i++;
+
+                    continue;
+                }
+
+                $inString = ! $inString;
+
+                continue;
+            }
+
+            if (! $inString && $char === ';') {
+                $statement = trim($buffer);
+
+                if ($statement !== '') {
+                    $statements[] = $statement;
+                }
+
+                $buffer = '';
+
+                continue;
+            }
+
+            $buffer .= $char;
+        }
+
+        $statement = trim($buffer);
+
+        if ($statement !== '') {
+            $statements[] = $statement;
+        }
+
+        return $statements;
     }
 }

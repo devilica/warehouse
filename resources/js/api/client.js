@@ -22,6 +22,7 @@ api.interceptors.response.use(
         if (error.response?.status === 401) {
             localStorage.removeItem('wms_token');
             localStorage.removeItem('wms_user');
+            sessionStorage.setItem('wms_logged_out', '1');
             if (!window.location.pathname.startsWith('/login')) {
                 window.location.href = '/login';
             }

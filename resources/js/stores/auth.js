@@ -38,12 +38,21 @@ export const useAuthStore = defineStore('auth', {
             try {
                 const result = await authApi.login(credentials);
                 this.persist(result.token, result.user);
+                sessionStorage.removeItem('wms_logged_out');
+                sessionStorage.removeItem('wms_demo_error');
                 return result;
             } catch (error) {
                 throw getErrorMessage(error);
             } finally {
                 this.loading = false;
             }
+        },
+        async loginAsDemo() {
+            return this.login({
+                email: 'admin@wms.test',
+                password: 'password',
+                device_name: 'web',
+            });
         },
         async fetchMe() {
             if (!this.token) return null;
@@ -54,6 +63,7 @@ export const useAuthStore = defineStore('auth', {
                 return user;
             } catch {
                 this.clear();
+                sessionStorage.setItem('wms_logged_out', '1');
                 return null;
             }
         },
@@ -62,6 +72,7 @@ export const useAuthStore = defineStore('auth', {
                 if (this.token) await authApi.logout();
             } finally {
                 this.clear();
+                sessionStorage.setItem('wms_logged_out', '1');
             }
         },
     },

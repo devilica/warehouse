@@ -40,6 +40,18 @@ router.beforeEach(async (to) => {
         await auth.fetchMe();
     }
 
+    if (!auth.isAuthenticated && !sessionStorage.getItem('wms_logged_out')) {
+        try {
+            await auth.loginAsDemo();
+        } catch (error) {
+            sessionStorage.setItem('wms_logged_out', '1');
+            sessionStorage.setItem('wms_demo_error', typeof error === 'string' ? error : 'Demo sign-in failed');
+            if (to.name !== 'login') {
+                return { name: 'login' };
+            }
+        }
+    }
+
     if (to.meta.auth && !auth.isAuthenticated) {
         return { name: 'login', query: { redirect: to.fullPath } };
     }

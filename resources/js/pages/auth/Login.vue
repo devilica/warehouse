@@ -36,6 +36,11 @@ async function signInAsDemo() {
 }
 
 onMounted(() => {
+    const demoError = sessionStorage.getItem('wms_demo_error');
+    if (demoError) {
+        error.value = demoError;
+        sessionStorage.removeItem('wms_demo_error');
+    }
     if (auth.isAuthenticated) router.push('/');
 });
 </script>
