@@ -65,11 +65,15 @@ class AppServiceProvider extends ServiceProvider
             \App\Console\Commands\ServeCommand::class
         );
 
-        if (! $this->app->environment('testing') && (env('VERCEL') || env('VERCEL_ENV') || env('VERCEL_URL'))) {
+        if (! $this->app->environment('testing') && app(\App\Services\DemoSqliteBootstrap::class)->runningOnVercel()) {
             config([
                 'database.default' => 'sqlite',
                 'database.connections.sqlite.database' => \App\Services\DemoSqliteBootstrap::VERCEL_DATABASE,
                 'database.connections.sqlite.url' => null,
+                'cache.default' => 'array',
+                'session.driver' => 'cookie',
+                'logging.default' => 'stderr',
+                'view.compiled' => '/tmp/views',
             ]);
         }
     }

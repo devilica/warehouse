@@ -1,16 +1,38 @@
 <?php
 
-// Project settings may still point at the old remote database.
-// The hosted demo always uses a writable SQLite file under /tmp.
-if (getenv('VERCEL') || getenv('VERCEL_ENV') || getenv('VERCEL_URL')) {
+$host = $_SERVER['HTTP_HOST'] ?? '';
+$onVercel = getenv('VERCEL')
+    || getenv('VERCEL_ENV')
+    || getenv('VERCEL_URL')
+    || is_dir('/var/task')
+    || str_contains($host, 'vercel.app');
+
+// Project settings may still point at MySQL, file cache, or database sessions.
+// The hosted demo always uses writable /tmp paths.
+if ($onVercel) {
     foreach ([
         'DB_CONNECTION' => 'sqlite',
         'DB_DATABASE' => '/tmp/wms.sqlite',
-        'DB_URL' => '',
+        'CACHE_STORE' => 'array',
+        'SESSION_DRIVER' => 'cookie',
+        'LOG_CHANNEL' => 'stderr',
+        'VIEW_COMPILED_PATH' => '/tmp/views',
+        'APP_CONFIG_CACHE' => '/tmp/config.php',
+        'APP_PACKAGES_CACHE' => '/tmp/packages.php',
+        'APP_SERVICES_CACHE' => '/tmp/services.php',
     ] as $key => $value) {
         putenv($key.'='.$value);
         $_ENV[$key] = $value;
         $_SERVER[$key] = $value;
+    }
+
+    putenv('DB_URL');
+    unset($_ENV['DB_URL'], $_SERVER['DB_URL']);
+
+    foreach (['/tmp/views', '/tmp/cache'] as $directory) {
+        if (! is_dir($directory)) {
+            mkdir($directory, 0777, true);
+        }
     }
 
     if (! is_file('/tmp/wms.sqlite')) {

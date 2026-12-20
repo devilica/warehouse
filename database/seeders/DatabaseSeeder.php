@@ -6,6 +6,7 @@ use App\Services\DashboardService;
 use App\Services\DemoDateRoller;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 use Spatie\Permission\PermissionRegistrar;
 
 class DatabaseSeeder extends Seeder

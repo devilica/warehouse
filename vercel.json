@@ -6,7 +6,9 @@
   "regions": ["fra1"],
   "functions": {
     "api/index.php": {
-      "runtime": "vercel-php@0.7.1"
+      "runtime": "vercel-php@0.7.1",
+      "memory": 1024,
+      "maxDuration": 60
     }
   },
   "routes": [
@@ -22,7 +24,6 @@
     "QUEUE_CONNECTION": "sync",
     "DB_CONNECTION": "sqlite",
     "DB_DATABASE": "/tmp/wms.sqlite",
-    "DB_URL": "",
     "DB_PERSISTENT": "true",
     "APP_CONFIG_CACHE": "/tmp/config.php",
     "APP_EVENTS_CACHE": "/tmp/events.php",

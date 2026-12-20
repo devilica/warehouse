@@ -18,8 +18,16 @@ class EnsureDemoDatabase
     public function handle(Request $request, Closure $next): Response
     {
         if (! app()->environment('testing')) {
-            $this->bootstrap->ensure();
-            $this->roller->rollIfNeeded();
+            try {
+                $this->bootstrap->ensure();
+                $this->roller->rollIfNeeded();
+            } catch (\Throwable $exception) {
+                logger()->error('Demo database bootstrap failed.', [
+                    'message' => $exception->getMessage(),
+                ]);
+
+                throw $exception;
+            }
         }
 
         return $next($request);

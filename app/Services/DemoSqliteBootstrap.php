@@ -16,7 +16,7 @@ class DemoSqliteBootstrap
             return;
         }
 
-        $this->forceSqliteConfig();
+        $this->forceRuntimeConfig();
 
         $lockPath = self::VERCEL_DATABASE.'.lock';
         $lock = fopen($lockPath, 'c');
@@ -36,16 +36,33 @@ class DemoSqliteBootstrap
 
     public function runningOnVercel(): bool
     {
-        return (bool) (env('VERCEL') || env('VERCEL_ENV') || env('VERCEL_URL') || getenv('VERCEL'));
+        $host = (string) ($_SERVER['HTTP_HOST'] ?? '');
+
+        return (bool) (
+            getenv('VERCEL')
+            || getenv('VERCEL_ENV')
+            || getenv('VERCEL_URL')
+            || isset($_SERVER['VERCEL'])
+            || is_dir('/var/task')
+            || str_contains($host, 'vercel.app')
+        );
     }
 
-    private function forceSqliteConfig(): void
+    public function forceRuntimeConfig(): void
     {
         config([
             'database.default' => 'sqlite',
             'database.connections.sqlite.database' => self::VERCEL_DATABASE,
             'database.connections.sqlite.url' => null,
+            'cache.default' => 'array',
+            'session.driver' => 'cookie',
+            'logging.default' => 'stderr',
+            'view.compiled' => '/tmp/views',
         ]);
+
+        if (! is_dir('/tmp/views')) {
+            mkdir('/tmp/views', 0777, true);
+        }
 
         DB::purge('sqlite');
         DB::reconnect('sqlite');
@@ -57,11 +74,23 @@ class DemoSqliteBootstrap
             touch(self::VERCEL_DATABASE);
         }
 
-        if (Schema::hasTable('users') && DB::table('users')->exists()) {
+        $ready = Schema::hasTable('users')
+            && Schema::hasTable('purchase_orders')
+            && DB::table('users')->exists()
+            && DB::table('purchase_orders')->exists();
+
+        if ($ready) {
             return;
         }
 
-        Artisan::call('migrate', ['--force' => true]);
-        Artisan::call('db:seed', ['--force' => true]);
+        $migrate = Artisan::call('migrate', ['--force' => true]);
+        if ($migrate !== 0) {
+            throw new \RuntimeException('Demo SQLite migrate failed: '.Artisan::output());
+        }
+
+        $seed = Artisan::call('db:seed', ['--force' => true]);
+        if ($seed !== 0) {
+            throw new \RuntimeException('Demo SQLite seed failed: '.Artisan::output());
+        }
     }
 }
