@@ -1,7 +1,7 @@
 {
   "version": 2,
   "framework": null,
-  "buildCommand": "rm -rf public/build && npm ci && npm run build",
+  "buildCommand": "",
   "outputDirectory": "public",
   "regions": ["fra1"],
   "functions": {
