@@ -64,6 +64,14 @@ class AppServiceProvider extends ServiceProvider
             \Illuminate\Foundation\Console\ServeCommand::class,
             \App\Console\Commands\ServeCommand::class
         );
+
+        if (! $this->app->environment('testing') && (env('VERCEL') || env('VERCEL_ENV') || env('VERCEL_URL'))) {
+            config([
+                'database.default' => 'sqlite',
+                'database.connections.sqlite.database' => \App\Services\DemoSqliteBootstrap::VERCEL_DATABASE,
+                'database.connections.sqlite.url' => null,
+            ]);
+        }
     }
 
     public function boot(): void

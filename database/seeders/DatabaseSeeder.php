@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Services\DashboardService;
+use App\Services\DemoDateRoller;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\PermissionRegistrar;
@@ -30,6 +31,7 @@ class DatabaseSeeder extends Seeder
         DB::statement('PRAGMA foreign_keys = ON');
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();
+        app(DemoDateRoller::class)->rollIfNeeded();
         app(DashboardService::class)->clearCache();
     }
 
