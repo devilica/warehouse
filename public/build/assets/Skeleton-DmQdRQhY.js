@@ -1,0 +1,1 @@
+import{m as s,c as r}from"./app-DA4gBj6o.js";const a=(e,t)=>{const n=e.__vccOpts||e;for(const[c,o]of t)n[c]=o;return n},_={},l={class:"inline-block animate-pulse rounded-lg bg-slate-200/80"};function i(e,t){return s(),r("span",l)}const f=a(_,[["render",i]]);export{f as S,a as _};
