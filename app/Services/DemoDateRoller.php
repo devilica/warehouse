@@ -137,7 +137,7 @@ class DemoDateRoller
         $sets = [];
 
         foreach ($columns['date'] ?? [] as $column) {
-            if (! Schema::hasColumn($table, $column)) {
+            if (! SqliteSchema::hasColumn($table, $column)) {
                 continue;
             }
 
@@ -151,7 +151,7 @@ class DemoDateRoller
         }
 
         foreach ($columns['datetime'] ?? [] as $column) {
-            if (! Schema::hasColumn($table, $column)) {
+            if (! SqliteSchema::hasColumn($table, $column)) {
                 continue;
             }
 

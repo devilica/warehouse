@@ -34,7 +34,7 @@ class GoodsReceiptService
             }
 
             $updates = ['status' => 'confirmed'];
-            if ($receipt->getConnection()->getSchemaBuilder()->hasColumn($receipt->getTable(), 'confirmed_at')) {
+            if (SqliteSchema::hasColumn($receipt->getTable(), 'confirmed_at')) {
                 $updates['confirmed_at'] = now();
                 $updates['confirmed_by'] = auth()->id();
             }
